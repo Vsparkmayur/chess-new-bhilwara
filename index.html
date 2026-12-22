@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessX | Play Chess</title>
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark">♞</span>
+      <span>Chess<span class="brand-x">X</span><small>INSTITUTE</small></span>
+    </a>
+    <span class="top-note">THINK. LEARN. PLAY.</span>
+    <button type="button" class="login-top" onclick="showLogin()">Login / Signup</button>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <div class="eyebrow">CHESSX INSTITUTE • PLAY ARENA</div>
+      <h1>Make your <span>next move.</span></h1>
+      <p>Play a friend on the same device or challenge the computer.</p>
+    </section>
+
+    <section class="game-layout">
+      <div class="board-panel">
+        <div class="player-strip">
+          <span class="avatar">♚</span>
+          <div><b id="top-player">Black</b><small id="top-caption">Opponent</small></div>
+          <span class="turn-dot" id="top-turn"></span>
+        </div>
+
+        <div class="board-frame">
+          <div id="board" class="board" aria-label="Chess board"></div>
+        </div>
+
+        <div class="player-strip bottom-player">
+          <span class="avatar">♔</span>
+          <div><b id="bottom-player">White</b><small id="bottom-caption">You</small></div>
+          <span class="turn-dot" id="bottom-turn"></span>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">CURRENT GAME</div>
+            <h2>Game controls</h2>
+          </div>
+          <span class="live-pill">● LIVE</span>
+        </div>
+
+        <label class="field-label" for="mode">Game mode</label>
+        <select id="mode">
+          <option value="two">Two players</option>
+          <option value="computer">Play vs computer</option>
+        </select>
+
+        <label class="field-label" for="difficulty">Computer strength</label>
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+        </select>
+
+        <div class="status-card">
+          <span class="status-icon">♟</span>
+          <div><small>GAME STATUS</small><strong id="status">White to move</strong></div>
+        </div>
+
+        <div class="action-grid">
+          <button id="new-game" class="primary-btn">＋ New game</button>
+          <button id="undo" class="secondary-btn">↶ Undo move</button>
+          <button id="flip" class="secondary-btn">⇅ Flip board</button>
+          <button id="hint" class="secondary-btn">✦ Hint</button>
+        </div>
+
+        <div class="moves-head">
+          <h3>Move history</h3>
+          <button id="copy-pgn" class="text-btn">Copy PGN</button>
+        </div>
+
+        <div id="moves" class="moves-list">
+          <p class="empty">Moves will appear here.</p>
+        </div>
+
+        <div id="message" class="message" role="status">
+          Select a piece, then select a highlighted square.
+        </div>
+        <p class="footer-note">ChessX • Every move is a new lesson.</p>
+      </aside>
+    </section>
+
+    <p class="help-line">Tip: Click a piece to see its legal moves.</p>
+  </main>
+
+  <!-- LOGIN / SIGNUP -->
+  <div class="login-modal" id="loginModal" style="display:none;">
+    <div class="login-box">
+      <button type="button" class="close-login" onclick="hideLogin()">×</button>
+
+      <div id="loginSection">
+        <h2>ChessX Login</h2>
+        <form id="loginForm">
+          <input type="email" id="email" placeholder="Enter Email" required>
+          <input type="password" id="password" placeholder="Enter Password" required>
+          <button type="submit">Login</button>
+          <p id="loginMessage"></p>
+        </form>
+        <p>Don't have an account? <button type="button" class="switch-btn" onclick="showSignup()">Sign Up</button></p>
+      </div>
+
+      <div id="signupSection" style="display:none;">
+        <h2>ChessX Signup</h2>
+        <form id="signupForm">
+          <input type="text" id="signupName" placeholder="Enter Name" required>
+          <input type="email" id="signupEmail" placeholder="Enter Email" required>
+          <input type="password" id="signupPassword" placeholder="Create Password (minimum 6 characters)" minlength="6"
+            required>
+          <button type="submit">Create Account</button>
+          <p id="signupMessage"></p>
+        </form>
+        <p>Already have an account? <button type="button" class="switch-btn" onclick="showLogin()">Login</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:5000/api/auth";
+
+    function showLogin() {
+      document.getElementById("loginModal").style.display = "flex";
+      document.getElementById("loginSection").style.display = "block";
+      document.getElementById("signupSection").style.display = "none";
+    }
+
+    function showSignup() {
+      document.getElementById("loginModal").style.display = "flex";
+      document.getElementById("loginSection").style.display = "none";
+      document.getElementById("signupSection").style.display = "block";
+    }
+
+    function hideLogin() {
+      document.getElementById("loginModal").style.display = "none";
+    }
+
+    document.getElementById("signupForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const name = document.getElementById("signupName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value;
+      const msg = document.getElementById("signupMessage");
+      msg.textContent = "Creating account...";
+
+      try {
+        const response = await fetch(API_URL + "/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, password })
+        });
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          msg.textContent = "Signup successful! Now login.";
+          document.getElementById("signupForm").reset();
+          setTimeout(showLogin, 1200);
+        } else {
+          msg.textContent = data.message || "Signup failed!";
+        }
+      } catch (error) {
+        console.error("Signup Error:", error);
+        msg.textContent = "Backend connection failed!";
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const msg = document.getElementById("loginMessage");
+      msg.textContent = "Logging in...";
+
+      try {
+        const response = await fetch(API_URL + "/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          localStorage.setItem("chessxToken", data.token);
+          localStorage.setItem("chessxUser", JSON.stringify(data.user));
+          msg.textContent = "Login Successful! Welcome " + data.user.name;
+        } else {
+          msg.textContent = data.message || "Login failed!";
+        }
+      } catch (error) {
+        console.error("Login Error:", error);
+        msg.textContent = "Backend connection failed!";
+      }
+    });
+  </script>
+</body>
+
+</html>
