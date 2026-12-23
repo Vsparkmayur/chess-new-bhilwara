@@ -1,0 +1,117 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessX Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #101820;
+            color: white;
+            text-align: center;
+        }
+
+        header {
+            padding: 25px;
+            background: #1c2935;
+        }
+
+        .container {
+            margin-top: 100px;
+        }
+
+        button {
+            padding: 15px 35px;
+            margin: 15px;
+            background: #d6a84f;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>♟ ChessX Institute</h1>
+    </header>
+
+    <div class="container">
+        <h1>Welcome to ChessX!</h1>
+        <h2 id="username">Welcome Player</h2>
+
+        <button onclick="location.href='index.html'">
+            Play Chess
+        </button>
+
+        <button onclick="logout()">
+            Logout
+        </button>
+    </div>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem("chessxUser"));
+
+        if (user) {
+            document.getElementById("username").innerText =
+                "Welcome " + (user.name || user.email);
+        }
+
+        function logout() {
+            localStorage.removeItem("chessxUser");
+            location.href = "index.html";
+        }
+    </script>
+
+</body>
+
+</html>
+```
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>ChessX Dashboard</title>
+</head>
+
+<body style="background:#101820;color:white;text-align:center;padding:50px">
+
+    <h1>♟ ChessX Institute</h1>
+
+    <h2 id="welcome">Welcome Player</h2>
+
+    <button onclick="location.href='index.html'">
+        Play Chess
+    </button>
+
+    <button onclick="logout()">
+        Logout
+    </button>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem("chessxUser"));
+
+        if (!user) {
+            location.href = "index.html";
+        } else {
+            document.getElementById("welcome").innerText =
+                "Welcome " + user.name;
+        }
+
+        function logout() {
+            localStorage.removeItem("chessxUser");
+            localStorage.removeItem("chessxToken");
+            location.href = "index.html";
+        }
+    </script>
+
+</body>
+
+</html>
