@@ -2,11 +2,31 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const User = require("../models/User");
+const mongoose = require("mongoose");
 
 const router = express.Router();
 
-// SIGNUP
+// User Schema
+const UserSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: true
+    },
+    email: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    password: {
+        type: String,
+        required: true
+    }
+});
+
+const User = mongoose.models.User ||
+    mongoose.model("User", UserSchema);
+
+// Signup
 router.post("/signup", async (req, res) => {
     try {
         const { name, email, password } = req.body;
@@ -18,16 +38,7 @@ router.post("/signup", async (req, res) => {
             });
         }
 
-        if (password.length < 6) {
-            return res.status(400).json({
-                success: false,
-                message: "Password must be at least 6 characters"
-            });
-        }
-
-        const existingUser = await User.findOne({
-            email: email.toLowerCase()
-        });
+        const existingUser = await User.findOne({ email });
 
         if (existingUser) {
             return res.status(409).json({
@@ -36,26 +47,20 @@ router.post("/signup", async (req, res) => {
             });
         }
 
-        const hashedPassword = await bcrypt.hash(password, 12);
+        const hashedPassword = await bcrypt.hash(password, 10);
 
         const user = await User.create({
             name,
-            email: email.toLowerCase(),
+            email,
             password: hashedPassword
         });
 
         res.status(201).json({
             success: true,
-            message: "Signup successful!",
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email
-            }
+            message: "Signup successful"
         });
 
     } catch (error) {
-        console.log("SIGNUP ERROR:", error.message);
         res.status(500).json({
             success: false,
             message: error.message
@@ -63,21 +68,12 @@ router.post("/signup", async (req, res) => {
     }
 });
 
-// LOGIN
+// Login
 router.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Email and password required"
-            });
-        }
-
-        const user = await User.findOne({
-            email: email.toLowerCase()
-        });
+        const user = await User.findOne({ email });
 
         if (!user) {
             return res.status(401).json({
@@ -86,9 +82,12 @@ router.post("/login", async (req, res) => {
             });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        const validPassword = await bcrypt.compare(
+            password,
+            user.password
+        );
 
-        if (!isMatch) {
+        if (!validPassword) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password"
@@ -96,14 +95,14 @@ router.post("/login", async (req, res) => {
         }
 
         const token = jwt.sign(
-            { id: user._id },
+            { userId: user._id },
             process.env.JWT_SECRET,
             { expiresIn: "7d" }
         );
 
         res.json({
             success: true,
-            message: "Login successful!",
+            message: "Login successful",
             token,
             user: {
                 id: user._id,
@@ -113,7 +112,6 @@ router.post("/login", async (req, res) => {
         });
 
     } catch (error) {
-        console.log("LOGIN ERROR:", error.message);
         res.status(500).json({
             success: false,
             message: error.message
