@@ -1,3 +1,4 @@
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -5,15 +6,40 @@ require("dotenv").config();
 
 const app = express();
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Test API
+// MongoDB connection cache for Vercel
+let cached = global.mongoose;
+
+if (!cached) {
+    cached = global.mongoose = {
+        conn: null,
+        promise: null
+    };
+}
+
+async function connectDB() {
+    if (cached.conn) return cached.conn;
+
+    if (!process.env.MONGO_URI) {
+        throw new Error("MONGO_URI is missing");
+    }
+
+    if (!cached.promise) {
+        cached.promise = mongoose.connect(process.env.MONGO_URI);
+    }
+
+    cached.conn = await cached.promise;
+    return cached.conn;
+}
+
+// Home route
 app.get("/", (req, res) => {
     res.send("ChessX Backend is Running Successfully!");
 });
 
+// Test route
 app.get("/api/test", (req, res) => {
     res.json({
         success: true,
@@ -21,26 +47,22 @@ app.get("/api/test", (req, res) => {
     });
 });
 
-// Authentication Routes
+// Connect MongoDB before authentication routes
+app.use("/api/auth", async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        console.error("MongoDB Error:", error.message);
+        res.status(500).json({
+            success: false,
+            message: "Database connection failed"
+        });
+    }
+});
+
+// Authentication routes
 app.use("/api/auth", require("./routes/auth"));
 
-// MongoDB Connection and Server Start
-const PORT = process.env.PORT || 5000;
-
-async function startServer() {
-    try {
-        await mongoose.connect(process.env.MONGO_URI);
-
-        console.log("MongoDB Connected Successfully!");
-
-        app.listen(PORT, "0.0.0.0", () => {
-            console.log(`ChessX Server Running on Port ${PORT}`);
-        });
-
-    } catch (error) {
-        console.error("MongoDB Connection Error:", error.message);
-        process.exit(1);
-    }
-}
-
-startServer();
+// Export for Vercel
+module.exports = app;
