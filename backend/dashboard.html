@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessX | Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <a class="brand" href="index.html">
+            <span class="brand-mark">♞</span>
+            <span>Chess<span class="brand-x">X</span><small>INSTITUTE</small></span>
+        </a>
+        <button class="login-top" onclick="logout()">Logout</button>
+    </header>
+
+    <main class="page">
+        <section class="intro">
+            <div class="eyebrow">WELCOME TO CHESSX INSTITUTE</div>
+            <h1>Welcome, <span id="userName">Player</span>!</h1>
+            <p>Your chess learning journey starts here.</p>
+        </section>
+
+        <section class="side-panel" style="max-width:600px;margin:auto;text-align:center;">
+            <h2>Your Profile</h2>
+            <p id="userEmail">Loading email...</p>
+            <button class="primary-btn" onclick="playChess()">Play Chess</button>
+        </section>
+    </main>
+
+    <script>
+        const token = localStorage.getItem("chessxToken");
+        const savedUser = localStorage.getItem("chessxUser");
+
+        if (!token || !savedUser) {
+            window.location.href = "index.html";
+        } else {
+            const user = JSON.parse(savedUser);
+            document.getElementById("userName").textContent = user.name || "Player";
+            document.getElementById("userEmail").textContent = user.email || "";
+        }
+
+        function playChess() {
+            window.location.href = "index.html";
+        }
+
+        function logout() {
+            localStorage.removeItem("chessxToken");
+            localStorage.removeItem("chessxUser");
+            window.location.href = "index.html";
+        }
+    </script>
+
+</body>
+
+</html>
